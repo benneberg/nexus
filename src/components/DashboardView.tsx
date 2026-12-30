@@ -422,6 +422,7 @@ export const DashboardView = () => {
 
       <CreateProjectModal 
         isOpen={isModalOpen} 
+        initialSelection={initialScaffoldType}
         onClose={() => { setIsModalOpen(false); setInitialScaffoldType(null); }} 
       />
     </div>

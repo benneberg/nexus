@@ -307,4 +307,6 @@ export interface AppState {
   modelProviders: ModelProvider[];
   tools: ToolDefinition[];
   cognitiveMemories: CognitiveMemory[];
+  hasCompletedOnboarding: boolean;
+  isOnboardingOpen: boolean;
 }

@@ -32,6 +32,7 @@ const ViewContainer = ({ children, onMenuClick }: { children: React.ReactNode, o
 export const Workspace = ({ onMenuClick }: { onMenuClick?: () => void }) => {
   const { projects, currentProjectId, activeView, telemetryStream } = useStore();
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
+  const [initialCreateSelection, setInitialCreateSelection] = React.useState<string | null>(null);
   const project = projects.find(p => p.id === currentProjectId);
 
   // Initialize NSP Telemetry Stream
@@ -49,8 +50,20 @@ export const Workspace = ({ onMenuClick }: { onMenuClick?: () => void }) => {
   if (!project && activeView === 'workspace') {
     return (
       <ViewContainer onMenuClick={onMenuClick}>
-        <OnboardingView onOpenCreate={() => setIsCreateModalOpen(true)} />
-        <CreateProjectModal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} />
+        <OnboardingView
+          onOpenCreate={(selection) => {
+            setInitialCreateSelection(selection || null);
+            setIsCreateModalOpen(true);
+          }}
+        />
+        <CreateProjectModal
+          isOpen={isCreateModalOpen}
+          initialSelection={initialCreateSelection}
+          onClose={() => {
+            setIsCreateModalOpen(false);
+            setInitialCreateSelection(null);
+          }}
+        />
       </ViewContainer>
     );
   }

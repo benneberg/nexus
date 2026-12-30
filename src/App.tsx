@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sidebar } from './components/Sidebar';
 import { Workspace } from './components/workspace/Workspace';
+import { OnboardingStepper } from './components/OnboardingStepper';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useStore } from './store/useStore';
 import { LayoutGrid, MessageSquare, Share2, Box, Info, Cpu } from 'lucide-react';
@@ -175,6 +176,7 @@ export default function App() {
             ))}
           </nav>
         </div>
+        <OnboardingStepper />
       </div>
     </QueryClientProvider>
   );

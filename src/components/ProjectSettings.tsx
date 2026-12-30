@@ -7,7 +7,8 @@ export const ProjectSettings = () => {
   const { 
     projects, currentProjectId, deleteProject, updateProject, 
     archiveProject, duplicateProject, saveAsTemplate,
-    exportWorkspaceSnapshot, importWorkspaceSnapshot
+    exportWorkspaceSnapshot, importWorkspaceSnapshot,
+    resetOnboarding, setActiveView
   } = useStore();
   const project = projects.find(p => p.id === currentProjectId);
   
@@ -336,6 +337,39 @@ export const ProjectSettings = () => {
           </div>
         </section>
 
+        <section className="space-y-4">
+          <div className="flex items-center gap-2">
+            <RotateCcw className="w-3.5 h-3.5 text-primary" />
+            <h3 className="text-[10px] sm:text-xs font-bold text-white/30 uppercase tracking-widest">Onboarding & Help</h3>
+          </div>
+          <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h4 className="text-sm font-bold text-white">Guided Tour & Documentation</h4>
+              <p className="text-xs text-white/50">
+                Reset onboarding completion to replay the step-by-step introduction, or open the user manual and FAQ.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={resetOnboarding}
+                className="min-h-[40px] flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 border border-primary/25 text-primary rounded-xl text-xs font-semibold transition-colors whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Restart Onboarding Guide
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveView('info')}
+                className="min-h-[40px] flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 rounded-xl text-xs font-medium transition-colors whitespace-nowrap"
+              >
+                <Info className="w-3.5 h-3.5" />
+                Open About & Manual
+              </button>
+            </div>
+          </div>
+        </section>
+
         <section className="pt-8 border-t border-white/5">
           <h3 className="text-xs font-bold text-red-500/50 uppercase tracking-widest mb-6">Danger Zone</h3>
           <div className="p-6 rounded-2xl bg-red-500/5 border border-red-500/10 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -369,24 +403,25 @@ export const ProjectSettings = () => {
       </div>
 
       {isTemplateModalOpen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/90 backdrop-blur-md p-6">
-          <div className="w-full max-w-md bg-[#0A0A0A] border border-white/10 rounded-[2.5rem] overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-300">
-            <div className="p-8 border-b border-white/5 flex items-center justify-between">
+        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/90 backdrop-blur-md p-2 sm:p-6">
+          <div className="w-full max-w-md max-h-[calc(100dvh-1rem)] sm:max-h-[88dvh] bg-[#0A0A0A] border border-white/10 rounded-2xl overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-300">
+            <div className="p-5 sm:p-6 border-b border-white/5 flex items-center justify-between shrink-0">
               <div>
-                <h2 className="text-xl font-black text-white italic tracking-tighter uppercase leading-none mb-1">
+                <h2 className="text-lg sm:text-xl font-black text-white italic tracking-tighter uppercase leading-none mb-1">
                   Save as <span className="text-primary italic">Template</span>
                 </h2>
                 <p className="text-[10px] text-white/30 uppercase tracking-widest font-bold">Custom Boilerplate Scaffold</p>
               </div>
               <button 
                 onClick={() => setIsTemplateModalOpen(false)} 
-                className="p-3 hover:bg-white/5 rounded-full transition-colors text-white/40"
+                aria-label="Close template modal"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center hover:bg-white/5 rounded-full transition-colors text-white/40 hover:text-white"
               >
-                <Settings className="w-5 h-5 rotate-95" />
+                <Settings className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-8 space-y-6">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-6">
               <div className="space-y-4">
                 <div>
                   <label className="text-[9px] font-black text-white/20 uppercase tracking-[0.2em] mb-2 block">Template Name</label>

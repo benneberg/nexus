@@ -65,6 +65,10 @@ interface AppActions {
   exportSkillAsNsk: (skillId: string) => string;
   importSkillFromNsk: (nskJson: string) => boolean;
   toggleModelProvider: (providerId: string) => void;
+  completeOnboarding: () => void;
+  resetOnboarding: () => void;
+  openOnboarding: () => void;
+  closeOnboarding: () => void;
 }
 
 const getLocalItem = <T>(key: string, defaultValue: T): T => {
@@ -80,6 +84,8 @@ const getLocalItem = <T>(key: string, defaultValue: T): T => {
 
 export const useStore = create<AppState & AppActions>((set, get) => ({
   activeView: (typeof window !== 'undefined' && localStorage.getItem('nexus_activeView') as ViewType) || 'dashboard',
+  hasCompletedOnboarding: typeof window !== 'undefined' ? localStorage.getItem('nexus_onboarding_completed') === 'true' : true,
+  isOnboardingOpen: typeof window !== 'undefined' ? localStorage.getItem('nexus_onboarding_completed') !== 'true' : false,
   pinnedProjectIds: ['nexus-core'],
   dashboardWidgets: ['pinned-projects', 'recent-activity', 'scaffold-templates', 'telemetry-status'],
   recentActivity: [
@@ -1329,6 +1335,7 @@ export const useStore = create<AppState & AppActions>((set, get) => ({
     const artifacts = await getItem<Artifact[] | null>('nexus_artifacts', null);
     const skills = await getItem<Skill[] | null>('nexus_skills', null);
     const templates = await getItem<any[] | null>('nexus_templates', null);
+    const onboardingCompleted = await getItem<boolean | null>('nexus_onboarding_completed', null);
 
     const updates: Partial<AppState> = {};
     if (activeView) updates.activeView = activeView;
@@ -1340,6 +1347,10 @@ export const useStore = create<AppState & AppActions>((set, get) => ({
     if (artifacts) updates.artifacts = artifacts;
     if (skills) updates.skills = skills;
     if (templates) updates.templates = templates;
+    if (typeof onboardingCompleted === 'boolean') {
+      updates.hasCompletedOnboarding = onboardingCompleted;
+      if (onboardingCompleted) updates.isOnboardingOpen = false;
+    }
 
     if (Object.keys(updates).length > 0) {
       set(updates);
@@ -1438,6 +1449,28 @@ export const useStore = create<AppState & AppActions>((set, get) => ({
   toggleModelProvider: (providerId) => set((state) => ({
     modelProviders: state.modelProviders.map(p => p.id === providerId ? { ...p, active: !p.active } : p)
   })),
+  completeOnboarding: () => set(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nexus_onboarding_completed', 'true');
+    }
+    setItem('nexus_onboarding_completed', true);
+    return { hasCompletedOnboarding: true, isOnboardingOpen: false };
+  }),
+  resetOnboarding: () => set(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('nexus_onboarding_completed');
+    }
+    setItem('nexus_onboarding_completed', false);
+    return { hasCompletedOnboarding: false, isOnboardingOpen: true };
+  }),
+  openOnboarding: () => set({ isOnboardingOpen: true }),
+  closeOnboarding: () => set(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nexus_onboarding_completed', 'true');
+    }
+    setItem('nexus_onboarding_completed', true);
+    return { hasCompletedOnboarding: true, isOnboardingOpen: false };
+  }),
 }));
 
 if (typeof window !== 'undefined') {

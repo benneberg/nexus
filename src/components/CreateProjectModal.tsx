@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Folder, Github, FileJson, Zap, Upload, Cpu, Loader2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { X, Plus, Folder, Github, Zap, Upload, Cpu } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { cn } from '../lib/utils';
 
@@ -17,6 +18,23 @@ export const CreateProjectModal = ({ isOpen, onClose, initialSelection }: { isOp
   const [generationStep, setGenerationStep] = useState(1);
   const [generationProgress, setGenerationProgress] = useState(0);
   const [generationError, setGenerationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isGenerating) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, isGenerating, onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -178,83 +196,102 @@ export const CreateProjectModal = ({ isOpen, onClose, initialSelection }: { isOp
     { id: 4, label: "Compiling CCC files & system architecture..." }
   ];
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-2xl bg-[#0F1115] border border-[#2D333B] rounded-2xl overflow-hidden shadow-2xl flex flex-col">
-        <div className="p-4 border-b border-[#2D333B] flex items-center justify-between bg-[#15181E]">
-          <h2 className="text-lg font-semibold uppercase tracking-widest text-[#F27D26] flex items-center gap-2">
-            <Cpu className="w-5 h-5 text-[#F27D26]" />
-            Initialize Workspace
+  const modalContent = (
+    <div
+      className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-workspace-title"
+      onClick={() => {
+        if (!isGenerating) onClose();
+      }}
+    >
+      <div
+        className="w-full max-w-2xl max-h-[calc(100dvh-1rem)] sm:max-h-[88dvh] bg-[#0F1115] border border-[#2D333B] rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-[#2D333B] flex items-center justify-between bg-[#15181E] shrink-0">
+          <h2 id="create-workspace-title" className="text-base sm:text-lg font-semibold tracking-wide text-[#F27D26] flex items-center gap-2 min-w-0 truncate">
+            <Cpu className="w-5 h-5 text-[#F27D26] shrink-0" />
+            <span className="truncate">Initialize Workspace</span>
           </h2>
-          <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-full transition-colors text-white/40 hover:text-white" disabled={isGenerating}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center hover:bg-white/5 rounded-full transition-colors text-white/50 hover:text-white shrink-0 disabled:opacity-40"
+            disabled={isGenerating}
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-8">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {isGenerating ? (
-            <div className="py-12 flex flex-col items-center justify-center space-y-8">
+            <div className="py-8 sm:py-12 flex flex-col items-center justify-center space-y-6 sm:space-y-8">
               <div className="relative flex items-center justify-center">
-                <div className="w-24 h-24 rounded-full border border-primary/20 border-t-primary animate-spin" />
-                <div className="absolute w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Zap className="w-8 h-8 text-primary animate-pulse" />
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-primary/20 border-t-primary animate-spin" />
+                <div className="absolute w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Zap className="w-7 h-7 sm:w-8 sm:h-8 text-primary" />
                 </div>
               </div>
 
-              <div className="text-center space-y-2 max-w-md">
-                <h3 className="text-lg font-black tracking-tight text-white uppercase font-mono">Cognitive Synthesizer Active</h3>
-                <div className="text-sm text-primary/80 font-semibold h-6">
+              <div className="text-center space-y-2 max-w-md px-2">
+                <h3 className="text-base sm:text-lg font-bold tracking-tight text-white">Synthesizing workspace</h3>
+                <div className="text-sm text-primary/90 font-medium min-h-[1.5rem]">
                   {generationSteps.find(s => s.id === generationStep)?.label || "Compiling..."}
                 </div>
-                <p className="text-xs text-white/40 leading-relaxed font-mono">
-                  {projectName || "AI Generated Workspace"} is being scaffolded under the cognitive AST controller...
+                <p className="text-xs text-white/50 leading-relaxed">
+                  {projectName || "AI Generated Workspace"} is being scaffolded under the semantic context controller.
                 </p>
               </div>
 
               <div className="w-full max-w-md bg-white/5 h-2 rounded-full overflow-hidden border border-white/10">
                 <div 
-                  className="bg-primary h-full transition-all duration-1000 ease-out"
+                  className="bg-primary h-full transition-all duration-700 ease-out"
                   style={{ width: `${generationProgress}%` }}
                 />
               </div>
 
-              <div className="text-[10px] text-white/20 font-mono uppercase tracking-[0.2em]">
-                Ingestion progress: {generationProgress}%
+              <div className="text-xs text-white/40 font-mono tabular-nums">
+                Progress: {generationProgress}%
               </div>
             </div>
           ) : generationError ? (
-            <div className="py-8 text-center space-y-6">
-              <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 text-red-500 rounded-full flex items-center justify-center mx-auto">
-                <X className="w-8 h-8" />
+            <div className="py-8 text-center space-y-5">
+              <div className="w-14 h-14 bg-red-500/10 border border-red-500/20 text-red-400 rounded-full flex items-center justify-center mx-auto">
+                <X className="w-7 h-7" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-lg font-bold text-white">Synthesis Failed</h3>
-                <p className="text-sm text-white/40 max-w-md mx-auto">{generationError}</p>
+                <h3 className="text-lg font-semibold text-white">Synthesis failed</h3>
+                <p className="text-sm text-white/50 max-w-md mx-auto">{generationError}</p>
               </div>
               <button 
+                type="button"
                 onClick={() => { setGenerationError(null); setIsGenerating(false); }}
-                className="px-6 py-2 bg-white/5 border border-white/10 hover:bg-white/10 rounded-xl text-xs uppercase tracking-widest font-bold transition-all"
+                className="min-h-[44px] px-6 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 rounded-xl text-sm font-medium text-white transition-colors"
               >
-                Retry Configuration
+                Retry configuration
               </button>
             </div>
           ) : step === 1 ? (
-            <div className="space-y-6">
+            <div className="space-y-6 pb-2">
               <section>
-                <h3 className="text-xs uppercase tracking-widest text-white/30 mb-4 font-black">Core Engines</h3>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <h3 className="text-xs font-semibold text-white/50 mb-3">Core engines</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                   {coreTemplates.map((t) => (
                     <button
+                      type="button"
                       key={t.id}
                       onClick={() => { setSelection(t.id); setStep(2); }}
-                      className="flex flex-col gap-3 p-4 rounded-xl border border-white/5 bg-white/[0.02] hover:border-primary/50 hover:bg-primary/5 transition-all text-left group"
+                      className="flex flex-row sm:flex-col items-center sm:items-start gap-3 p-3.5 sm:p-4 min-h-[56px] rounded-xl border border-white/10 bg-white/[0.02] hover:border-primary/50 hover:bg-primary/5 active:bg-primary/10 transition-colors text-left group"
                     >
-                      <div className="p-3 bg-white/5 rounded-lg group-hover:bg-primary/20 group-hover:text-primary transition-colors w-fit">
+                      <div className="p-2.5 bg-white/5 rounded-lg group-hover:bg-primary/20 group-hover:text-primary transition-colors shrink-0">
                         <t.icon className="w-5 h-5" />
                       </div>
-                      <div>
-                        <h3 className="font-bold text-[12px] text-white/90">{t.name}</h3>
-                        <p className="text-[10px] text-white/40 mt-1 leading-snug">{t.desc}</p>
+                      <div className="min-w-0">
+                        <h4 className="font-semibold text-sm text-white/95 leading-snug">{t.name}</h4>
+                        <p className="text-xs text-white/50 mt-0.5 leading-snug">{t.desc}</p>
                       </div>
                     </button>
                   ))}
@@ -262,31 +299,30 @@ export const CreateProjectModal = ({ isOpen, onClose, initialSelection }: { isOp
               </section>
 
               <section>
-                <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20 mb-6 flex items-center gap-3">
-                  <div className="w-8 h-px bg-white/10" />
-                  Scaffold Blueprints
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-center gap-3 mb-3">
+                  <h3 className="text-xs font-semibold text-white/50 shrink-0">Scaffold blueprints</h3>
+                  <div className="h-px flex-1 bg-white/10" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {storeTemplates.map((t) => (
                     <button
+                      type="button"
                       key={t.id}
                       onClick={() => { setSelection(t.id); setStep(2); }}
-                      className="flex flex-col gap-4 p-5 rounded-2xl border border-white/5 bg-white/[0.02] hover:border-primary/50 hover:bg-primary/5 transition-all text-left group"
+                      className="flex flex-col gap-2.5 p-4 rounded-xl border border-white/10 bg-white/[0.02] hover:border-primary/50 hover:bg-primary/5 active:bg-primary/10 transition-colors text-left group"
                     >
-                      <div className="flex items-center justify-between">
-                         <div className="p-3 bg-white/5 rounded-xl group-hover:bg-primary/20 group-hover:text-primary transition-colors">
-                           <Folder className="w-5 h-5" />
-                         </div>
-                         <span className="text-[9px] font-black bg-white/5 text-white/40 px-2 py-1 rounded uppercase tracking-wider">{t.category}</span>
+                      <div className="flex items-center justify-between gap-2 w-full">
+                        <div className="p-2.5 bg-white/5 rounded-lg group-hover:bg-primary/20 group-hover:text-primary transition-colors shrink-0">
+                          <Folder className="w-4 h-4" />
+                        </div>
+                        <span className="text-xs text-white/45">{t.category}</span>
                       </div>
                       <div>
-                        <h3 className="font-bold text-sm text-white/90 group-hover:text-primary transition-colors">{t.name}</h3>
-                        <p className="text-[12px] text-white/30 mt-1 leading-relaxed">{t.description}</p>
+                        <h4 className="font-semibold text-sm text-white/95 group-hover:text-primary transition-colors">{t.name}</h4>
+                        <p className="text-xs text-white/50 mt-1 leading-relaxed">{t.description}</p>
                       </div>
-                      <div className="flex flex-wrap gap-1.5 pt-2">
-                        {t.stack.map(s => (
-                          <span key={s} className="text-[9px] font-medium text-white/20 bg-white/5 px-2 py-0.5 rounded-full">{s}</span>
-                        ))}
+                      <div className="text-xs text-white/40 pt-0.5 truncate w-full">
+                        {t.stack.join(' · ')}
                       </div>
                     </button>
                   ))}
@@ -294,82 +330,124 @@ export const CreateProjectModal = ({ isOpen, onClose, initialSelection }: { isOp
               </section>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div>
-                <label className="text-xs uppercase tracking-widest text-white/30 mb-2 block">Configure Selection</label>
-                <div className="p-4 bg-white/5 rounded-lg border border-white/10 flex items-center justify-between">
-                  <span className="text-sm">Configuring <span className="text-primary font-bold">{selectedTemplate?.name || (selection === 'ai' ? 'AI-Generated Scaffold' : 'Custom App')}</span></span>
-                  <button onClick={() => setStep(1)} className="text-[10px] uppercase font-bold text-white/40 hover:text-white underline underline-offset-4">Change Selection</button>
+                <span className="text-xs font-medium text-white/50 mb-2 block">Selected starting point</span>
+                <div className="p-3.5 sm:p-4 bg-white/[0.04] rounded-xl border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm text-white/80">
+                    Configuring{' '}
+                    <span className="text-primary font-semibold">
+                      {selectedTemplate?.name || (selection === 'ai' ? 'AI-Generated Scaffold' : 'Custom Workspace')}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="text-xs font-medium text-white/60 hover:text-white underline underline-offset-4 whitespace-nowrap shrink-0"
+                  >
+                    Change selection
+                  </button>
                 </div>
               </div>
               
               <div className="space-y-4">
-                 {selection === 'git' && (
-                    <input 
-                      placeholder="Repository URL (https://github.com/...)"
+                {selection === 'git' && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="git-url-input" className="text-xs text-white/60 block">Repository URL</label>
+                    <input
+                      id="git-url-input"
+                      placeholder="https://github.com/owner/repository"
                       value={gitUrl}
                       onChange={(e) => setGitUrl(e.target.value)}
-                      className="w-full bg-[#050505] border border-white/10 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary transition-all shadow-inner text-white"
+                      className="w-full min-h-[44px] bg-[#050505] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary transition-colors text-white placeholder:text-white/30"
                     />
-                 )}
-                 {selection === 'upload' && (
-                    <div className="flex flex-col gap-3">
-                      <label className="w-full border-2 border-dashed border-[#2D333B] rounded-xl p-8 flex flex-col items-center justify-center gap-3 bg-white/[0.02] hover:bg-white/[0.05] transition-all cursor-pointer">
-                         <input 
-                           type="file" 
-                           className="hidden" 
-                           accept=".zip"
-                           onChange={(e) => setFile(e.target.files?.[0] || null)}
-                         />
-                         <Upload className={cn("w-8 h-8 transition-colors", file ? "text-green-500" : "text-[#F27D26] opacity-50")} />
-                         <div className="text-center">
-                           <p className="text-sm font-bold text-white/60">{file ? file.name : "Drop ZIP or files here"}</p>
-                           <p className="text-[10px] text-white/20 uppercase tracking-widest mt-1">or click to browse</p>
-                         </div>
-                      </label>
-                      <p className="text-[10px] text-white/30 italic text-center">Nexus will semantically map the ingested files upon finalization.</p>
-                    </div>
-                 )}
-                 
-                 <input 
-                   placeholder="Workspace Name"
-                   value={projectName}
-                   onChange={(e) => setProjectName(e.target.value)}
-                   className="w-full bg-[#050505] border border-white/10 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary transition-all shadow-inner text-white"
-                 />
+                  </div>
+                )}
+                {selection === 'upload' && (
+                  <div className="flex flex-col gap-2.5">
+                    <label className="w-full border-2 border-dashed border-[#2D333B] rounded-xl p-6 flex flex-col items-center justify-center gap-2.5 bg-white/[0.02] hover:bg-white/[0.05] transition-colors cursor-pointer">
+                      <input 
+                        type="file" 
+                        className="hidden" 
+                        accept=".zip"
+                        onChange={(e) => setFile(e.target.files?.[0] || null)}
+                      />
+                      <Upload className={cn("w-7 h-7 transition-colors", file ? "text-green-400" : "text-[#F27D26]/70")} />
+                      <div className="text-center">
+                        <p className="text-sm font-medium text-white/80 break-all">{file ? file.name : "Tap to choose a ZIP archive"}</p>
+                        <p className="text-xs text-white/40 mt-0.5">or drag and drop files here</p>
+                      </div>
+                    </label>
+                    <p className="text-xs text-white/45 text-center">Nexus maps ingested files into semantic nodes after creation.</p>
+                  </div>
+                )}
+                
+                <div className="space-y-1.5">
+                  <label htmlFor="workspace-name-input" className="text-xs text-white/60 block">Workspace name</label>
+                  <input
+                    id="workspace-name-input"
+                    placeholder="My Workspace"
+                    value={projectName}
+                    onChange={(e) => setProjectName(e.target.value)}
+                    className="w-full min-h-[44px] bg-[#050505] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary transition-colors text-white placeholder:text-white/30"
+                  />
+                </div>
 
-                 {selection === 'ai' ? (
-                   <div className="space-y-2">
-                     <textarea 
-                       placeholder="Describe what you want to build in plain English (e.g., 'An off-grid solar-monitoring dashboard with real-time current indicators and animated state-of-charge gauges')"
-                       rows={4}
-                       value={projectDesc}
-                       onChange={(e) => setProjectDesc(e.target.value)}
-                       className="w-full bg-[#050505] border border-[#2D333B] rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary transition-all shadow-inner resize-none text-white leading-relaxed"
-                     />
-                     <p className="text-[10px] text-[#F27D26] italic font-mono uppercase tracking-wider">
-                       ⚡ Gemini 3.5 Flash cognitive pipeline is configured to synthesize structural file scopes.
-                     </p>
-                   </div>
-                 ) : (
-                   <textarea 
-                     placeholder="Project intent or description..."
-                     rows={3}
-                     value={projectDesc}
-                     onChange={(e) => setProjectDesc(e.target.value)}
-                     className="w-full bg-[#050505] border border-white/10 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary transition-all shadow-inner resize-none text-white"
-                   />
-                 )}
-              </div>
-
-              <div className="flex gap-4">
-                <button onClick={() => { setStep(1); setSelection(null); }} className="flex-1 py-3.5 border border-[#2D333B] rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-white/5 transition-all text-white/60">Cancel</button>
-                <button onClick={handleCreate} className="flex-1 py-3.5 bg-primary text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-primary/80 transition-all shadow-lg shadow-primary/20">Finalize Build</button>
+                {selection === 'ai' ? (
+                  <div className="space-y-1.5">
+                    <label htmlFor="workspace-desc-input" className="text-xs text-white/60 block">Describe what to build</label>
+                    <textarea
+                      id="workspace-desc-input"
+                      placeholder="Describe your application in plain English (e.g., an off-grid solar monitoring dashboard with live current indicators and daily energy charts)"
+                      rows={4}
+                      value={projectDesc}
+                      onChange={(e) => setProjectDesc(e.target.value)}
+                      className="w-full bg-[#050505] border border-[#2D333B] rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary transition-colors resize-none text-white placeholder:text-white/30 leading-relaxed"
+                    />
+                    <p className="text-xs text-[#F27D26]/90">
+                      Synthesizes starter files, semantic graph nodes, and initial PCards via /api/scaffold.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <label htmlFor="workspace-desc-input" className="text-xs text-white/60 block">Description</label>
+                    <textarea
+                      id="workspace-desc-input"
+                      placeholder="Project intent or short summary..."
+                      rows={3}
+                      value={projectDesc}
+                      onChange={(e) => setProjectDesc(e.target.value)}
+                      className="w-full bg-[#050505] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary transition-colors resize-none text-white placeholder:text-white/30"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           )}
         </div>
+
+        {!isGenerating && !generationError && step === 2 && (
+          <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-[#2D333B] bg-[#15181E] flex items-center gap-3 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={() => { setStep(1); setSelection(null); }}
+              className="flex-1 min-h-[44px] px-4 py-2.5 border border-[#2D333B] rounded-xl font-medium text-sm hover:bg-white/5 transition-colors text-white/75 whitespace-nowrap"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={handleCreate}
+              className="flex-1 min-h-[44px] px-4 py-2.5 bg-primary text-black rounded-xl font-semibold text-sm hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 whitespace-nowrap"
+            >
+              Finalize Build
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return modalContent;
+  return createPortal(modalContent, document.body);
 };
